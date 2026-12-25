@@ -1144,17 +1144,23 @@ function buildPDF(mons,opt){
   if(opt.lunch){
    const dup=days.filter((d,i)=>infos[i].open&&infos[i].brk==='duplo'),uni=days.filter((d,i)=>infos[i].open&&infos[i].brk==='unico');
    const hasC=uni.length>0,hasD=dup.length>0,body=[];
-   const fmtR=r=>(r||'—').replace('-',' – ');
+   const fmtR=r=>(r||'—').replace('-',' – '),ncol=1+(hasD?2:0)+(hasC?1:0);
+   const dl=d=>{const x=fromISO(d);return WD[x.getDay()].toLowerCase()+' '+x.getDate()};
    C.sectors.forEach(sec=>{const emps=empsOf(sec);if(!emps.length)return;
-    body.push([{content:sec.toUpperCase(),colSpan:1+(hasD?2:0)+(hasC?1:0),styles:{fontStyle:'bold',fontSize:8,fillColor:P.GRAY,cellPadding:{top:1.6,bottom:1.6,left:2}}}]);
+    body.push([{content:sec.toUpperCase(),colSpan:ncol,styles:{fontStyle:'bold',fontSize:8,fillColor:P.GRAY,cellPadding:{top:1.6,bottom:1.6,left:2}}}]);
     emps.forEach(e=>body.push([e.name,...(hasD?[fmtR(e.almoco),fmtR(e.janta)]:[]),...(hasC?[fmtR(e.almocoCurto)]:[])]));});
-   const dl=d=>{const x=fromISO(d);return WD[x.getDay()]+' '+x.getDate()};
+   const grp=[{content:'',styles:{lineWidth:0}}];
+   if(hasD)grp.push({content:'HORÁRIO ESPECIAL · 1h30\n'+dup.map(dl).join(', '),colSpan:2,styles:{fillColor:P.REDS,textColor:P.RED,halign:'center'}});
+   if(hasC)grp.push({content:'DIAS NORMAIS · 1h\n'+uni.map(dl).join(', '),styles:{fillColor:P.GRAY,textColor:P.INK,halign:'center'}});
+   const sub=[{content:'INTERVALOS',styles:{halign:'left'}},...(hasD?['ALMOÇO','JANTA']:[]),...(hasC?['ALMOÇO']:[])];
+   const sepCol=hasD&&hasC?3:-1;
    doc.autoTable({startY:27,theme:'plain',margin:two?{left:118,right:12}:{left:12,right:12},
-    head:[[{content:'INTERVALOS',styles:{halign:'left'}},...(hasD?['ALMOÇO 1H30','JANTA 1H30']:[]),...(hasC?['ALMOÇO 1H']:[])]],body,
+    head:[grp,sub],body,tableWidth:ncol===2?110:'auto',
     styles:{font:'helvetica',fontSize:8.5,cellPadding:{top:1.5,bottom:1.5,left:2,right:2},textColor:P.INK,halign:'center',lineColor:P.LINE,lineWidth:{bottom:.25}},
-    headStyles:{fontSize:8,fontStyle:'bold',lineColor:P.INK,lineWidth:{bottom:.6}},columnStyles:{0:{halign:'left',cellWidth:44}}});
-   const notes=[];if(hasD&&hasC)notes.push('Almoço e janta (1h30): '+dup.map(dl).join(', '));if(hasD&&hasC)notes.push('Almoço normal (1h): '+uni.map(dl).join(', '));
-   if(notes.length){doc.setFontSize(7.5);doc.setTextColor(...P.MUT);doc.text(notes.join('   ·   '),two?118:12,doc.lastAutoTable.finalY+5)}
+    headStyles:{fontSize:7.5,fontStyle:'bold',lineColor:P.INK,lineWidth:{bottom:.6}},columnStyles:{0:{halign:'left',cellWidth:42}},
+    didDrawCell:dd=>{if(dd.column.index===sepCol&&dd.row.raw&&dd.row.raw.length>1){doc.setDrawColor(...P.INK);doc.setLineWidth(.35);doc.line(dd.cell.x,dd.cell.y,dd.cell.x,dd.cell.y+dd.cell.height)}}});
+   if(hasC&&!C.employees.some(e=>e.almocoCurto)){doc.setFontSize(7.5);doc.setTextColor(...P.RED);doc.text('Almoço de 1h ainda não cadastrado. Use Equipe › Sugerir almoços.',two?118:12,doc.lastAutoTable.finalY+5)}
+   else if(hasD&&!C.employees.some(e=>e.almoco)){doc.setFontSize(7.5);doc.setTextColor(...P.RED);doc.text('Almoço e janta de 1h30 ainda não cadastrados. Use Equipe › Sugerir almoços.',two?118:12,doc.lastAutoTable.finalY+5)}
   }
   if(opt.iv){
    const secs=C.sectors.filter(s=>empsOf(s).length);
@@ -1323,7 +1329,8 @@ function personPDF(e,ym){
  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...P.INK);
  doc.text(`Trabalha ${cnt.T} dia${cnt.T===1?'':'s'}  ·  ${cnt.FOLGA} folga${cnt.FOLGA===1?'':'s'}${cnt.FERIAS?'  ·  '+cnt.FERIAS+' dias de férias':''}${cnt.ATESTADO?'  ·  '+cnt.ATESTADO+' dias de atestado':''}`,14,y+6);
  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('INTERVALOS',14,y+16);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
- const lines=[];if(e.almocoCurto)lines.push('Dias normais: almoço '+e.almocoCurto.replace('-',' às '));if(e.almoco)lines.push('Horário especial: almoço '+e.almoco.replace('-',' às ')+(e.janta?'  ·  janta '+e.janta.replace('-',' às '):''));
+ const oD=ds.some(d=>{const f=dayInfo(d);return f.open&&f.brk==='duplo'}),oU=ds.some(d=>{const f=dayInfo(d);return f.open&&f.brk==='unico'});
+ const lines=[];if(oU)lines.push('Dias normais (1h): '+(e.almocoCurto?'almoço '+e.almocoCurto.replace('-',' às '):'sem horário cadastrado'));if(oD)lines.push('Horário especial (1h30): '+(e.almoco?'almoço '+e.almoco.replace('-',' às '):'almoço sem horário')+(e.janta?'  ·  janta '+e.janta.replace('-',' às '):''));
  doc.text(lines.length?lines:['Sem horário de intervalo cadastrado.'],14,y+22);
  doc.setFontSize(7.5);doc.setTextColor(...P.MUT);doc.text('“especial” e “normal” indicam o tipo de horário da loja naquele dia.',14,290);
  return doc;
