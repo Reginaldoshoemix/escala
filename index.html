@@ -145,6 +145,13 @@ table.rs{border-collapse:collapse;width:100%;min-width:460px;font-size:14px}
 .rs th:first-child,.rs td:first-child{text-align:left}
 .rs td{padding:7px 4px;border-top:1px solid var(--line);text-align:center}
 .rs tr.sec td{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;background:var(--va);color:var(--vaT);text-align:left}
+.opt3{display:grid;gap:6px;margin-bottom:12px}
+.opt3 button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:11px 12px 11px 14px;border:1px solid var(--line);border-left:4px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.opt3 button b{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.opt3 button span{font-size:13px;color:var(--mut)}
+.opt3 button[aria-checked=true]{border-color:var(--ink);border-left-color:var(--red);background:var(--bg)}
+.opt3 button[aria-checked=true] b::before{content:'● ';color:var(--red)}
+.opt3 button:focus-visible{outline:3px solid var(--pink);outline-offset:-3px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);margin-bottom:12px}
 .seg button{min-height:44px;border:0;background:var(--card);color:var(--ink);font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:17px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -881,12 +888,12 @@ function vHorarios(){
  <div class="list" style="margin-top:8px">${ex.length?ex.map(x=>`<div class="it"><div class="nm"><b>${dShort(x.date)}/${x.date.slice(0,4)} · ${WDL[fromISO(x.date).getDay()]}${x.name?' · '+esc(x.name):''}</b><span>${x.open?hh(x.start)+' – '+hh(x.end)+' · '+(x.brk==='unico'?'normal (almoço 1h)':'especial (almoço + janta)'):'Fechado'+(x.countsFolga?' · conta como folga':'')}</span></div><button class="sm" data-a="editex" data-d="${x.date}" aria-label="Editar">✎</button></div>`).join(''):'<p class="note">Nenhuma data especial.</p>'}</div></section>`;
 }
 
-const PDFDEF={fmt:'sem',per:'w',hours:true,lunch:true,iv:false,notes:true,legend:true,resumo:false,sign:false,bw:false,big:false,title:'',foot:'',secs:null};
+const PDFDEF={fmt:'sem',per:'w',hours:true,lunch:true,lunchEsp:true,lunchNor:true,iv:false,notes:true,legend:true,resumo:false,sign:false,bw:false,big:false,title:'',foot:'',secs:null};
 function pdfOpts(){try{return{...PDFDEF,...JSON.parse(localStorage.getItem('escala-pdf')||'{}')}}catch(e){return{...PDFDEF}}}
 function savePdfOpts(o){try{localStorage.setItem('escala-pdf',JSON.stringify(o))}catch(e){}}
 function readPdfOpts(){const o={fmt:$('#pf').value,per:$('#pp').value,ym:$('#pm').value||week.slice(0,7),r1:$('#pr1').value,r2:$('#pr2').value,title:$('#pt').value.trim(),foot:$('#pft').value.trim(),
  secs:[...document.querySelectorAll('[data-ps]')].filter(i=>i.checked).map(i=>i.dataset.ps),pes:[...document.querySelectorAll('[data-pe]')].filter(i=>i.checked).map(i=>i.dataset.pe),bw:$('#pbw').value==='1',big:$('#pbg').value==='1'};
- ['hours','lunch','iv','notes','legend','resumo','sign'].forEach(k=>o[k]=$('#po-'+k).checked);return o}
+ ['hours','lunch','lunchEsp','lunchNor','iv','notes','legend','resumo','sign'].forEach(k=>o[k]=$('#po-'+k).checked);return o}
 function pdfVis(){const f=$('#pf').value,p=$('#pp').value;
  $('#pp-w').hidden=f!=='sem';$('#pmw').hidden=!(f!=='sem'||p==='m');$('#prw').hidden=!(f==='sem'&&p==='r');$('#ppw').hidden=f!=='pessoa';
  document.querySelectorAll('[data-onlysem]').forEach(x=>x.hidden=f!=='sem');}
@@ -902,7 +909,7 @@ function vExportar(){
  <p class="sub">Setores</p><div class="fdias" style="margin-bottom:12px">${C.sectors.map(s=>`<label class="fd"><input type="checkbox" data-ps="${esc(s)}" ${secOn(s)?'checked':''}><span style="padding:0 12px">${esc(s)}</span></label>`).join('')}</div>
  <details id="ppw" class="pdet"><summary>Escolher pessoas (todas marcadas)</summary><div class="hlist">${C.sectors.map(s=>empsOf(s).map(e=>`<label class="ck hl"><input type="checkbox" data-pe="${esc(e.id)}" checked> <span>${esc(e.name)} <em>· ${esc(s)}</em></span></label>`).join('')).join('')}</div></details>
  <p class="sub">O que incluir</p>
- ${ck('hours','Horário de funcionamento',1)}${ck('lunch','Horários de almoço e janta')}${ck('iv','Quadro de intervalos de 30 em 30 min (uma página por dia)',1)}${ck('notes','Anotações dos dias')}${ck('legend','Legenda das cores')}${ck('resumo','Resumo de folgas do período (página extra)')}${ck('sign','Linha para assinatura')}
+ ${ck('hours','Horário de funcionamento',1)}${ck('lunch','Horários de almoço e janta')}${ck('lunchEsp','· Mostrar horário especial (almoço + janta 1h30)')}${ck('lunchNor','· Mostrar dias normais (almoço 1h)')}${ck('iv','Quadro de intervalos de 30 em 30 min (uma página por dia)',1)}${ck('notes','Anotações dos dias')}${ck('legend','Legenda das cores')}${ck('resumo','Resumo de folgas do período (página extra)')}${ck('sign','Linha para assinatura')}
  <p class="sub" style="margin-top:10px">Aparência</p>
  <div class="two"><label class="f">Cores<select id="pbw"><option value="0" ${!o.bw?'selected':''}>Colorido</option><option value="1" ${o.bw?'selected':''}>Preto e branco (economiza tinta)</option></select></label><label class="f">Letra<select id="pbg"><option value="0" ${!o.big?'selected':''}>Normal</option><option value="1" ${o.big?'selected':''}>Grande</option></select></label></div>
  <label class="f">Título (opcional)<input id="pt" maxlength="40" value="${esc(o.title)}" placeholder="Escala semanal"></label>
@@ -1011,27 +1018,38 @@ function daySheet(iso){
  openSheet(`<h2>${WDL[x.getDay()]}, ${dShort(iso)}</h2>
  <label class="f">Anotação do dia<input id="dn" maxlength="60" value="${esc(noteOf(iso))}" placeholder="Ex.: Inventário, Reunião 8h, Promoção"></label>
  <p class="note" style="margin:-6px 0 12px">Aparece na escala, no PDF, na imagem e para a equipe.</p>
- <p class="sub">Horário da loja</p>
- <p class="note" style="margin:0 0 6px">${prn?'Período "'+esc(prn.name)+'"':'Horário padrão'} deste dia: ${w.open?hh(w.start)+' às '+hh(w.end)+' · '+(w.brk==='duplo'?'especial (almoço + janta)':'normal (almoço 1h)'):'fechado'}.</p>
- <label class="ck"><input type="checkbox" id="dx" ${ex?'checked':''}> Horário diferente neste dia</label>
- <div id="dxf" ${ex?'':'hidden'}>
-  <div class="two"><label class="f">Repetir até (opcional)<input id="xd2" type="date" min="${iso}"></label><label class="f">Nome (opcional)<input id="xn" value="${esc(v.name||'')}" placeholder="Ex.: Natal"></label></div>
-  <label class="ck"><input type="checkbox" id="xo" ${v.open?'checked':''}> Loja abre</label>
+ <p class="sub">Neste dia a loja</p>
+ <div class="opt3" role="radiogroup">
+  <button type="button" role="radio" data-dm="pad"><b>Segue o horário de sempre</b><span>${w.open?hh(w.start)+' às '+hh(w.end)+' · '+(w.brk==='duplo'?'especial, almoço + janta':'normal, almoço de 1h'):'fechada'}${prn?' · período '+esc(prn.name):''}</span></button>
+  <button type="button" role="radio" data-dm="dif"><b>Abre em outro horário</b><span>Escolher abertura, fechamento e intervalo</span></button>
+  <button type="button" role="radio" data-dm="fec"><b>Fica fechada</b><span>Feriado ou outro motivo. Ninguém trabalha.</span></button>
+ </div>
+ <div id="dmdif" hidden>
   <div class="two"><label class="f">Abre<input id="xs" type="time" value="${v.start||'09:00'}"></label><label class="f">Fecha<input id="xe" type="time" value="${v.end||'18:00'}"></label></div>
   <label class="f">Intervalo<select id="xb"><option value="duplo" ${v.brk==='duplo'?'selected':''}>Especial: almoço + janta (1h30)</option><option value="unico" ${v.brk!=='duplo'?'selected':''}>Normal: almoço de 1h</option></select></label>
-  <label class="ck"><input type="checkbox" id="xc" ${v.countsFolga?'checked':''}> Se fechado, conta como folga da semana</label>
+ </div>
+ <div id="dmfec" hidden>
+  <label class="ck"><input type="checkbox" id="xc" ${v.countsFolga?'checked':''}> Conta como uma das folgas da semana</label>
+  <p class="note" style="margin:-4px 0 10px">Marque se o dia fechado já vale como folga para todos. Desmarcado, cada pessoa continua com as folgas normais nos outros dias.</p>
+ </div>
+ <div id="dmext" hidden>
+  <div class="two"><label class="f">Nome (opcional)<input id="xn" value="${esc(v.name||'')}" placeholder="Ex.: Ano Novo"></label><label class="f">Repetir até (opcional)<input id="xd2" type="date" min="${iso}"></label></div>
  </div>
  ${sheetBtns(false)}`,
  ()=>{
-  const n=$('#dn').value.trim(),dx=$('#dx').checked,d2=($('#xd2')&&$('#xd2').value)||iso;
+  const n=$('#dn').value.trim(),mode=$('.opt3 [aria-checked=true]').dataset.dm,dx=mode!=='pad',d2=($('#xd2')&&$('#xd2').value)||iso;
   if(dx&&d2<iso){toast('A data final precisa ser depois do dia.');return false}
   if(dx&&(fromISO(d2)-fromISO(iso))/864e5>120){toast('Período longo demais (máximo 4 meses).');return false}
   snap();C.notes=C.notes||{};if(n)C.notes[iso]=n;else delete C.notes[iso];
   C.exceptions=(C.exceptions||[]).filter(y=>y.date!==iso);
-  let k=0;if(dx){const rec={name:$('#xn').value.trim(),open:$('#xo').checked,start:$('#xs').value,end:$('#xe').value,brk:$('#xb').value,countsFolga:$('#xc').checked};
+  let k=0;if(dx){const op=mode==='dif',rec={name:$('#xn').value.trim(),open:op,start:$('#xs').value||'09:00',end:$('#xe').value||'18:00',brk:$('#xb').value,countsFolga:!op&&$('#xc').checked};
+   if(op&&rec.end<=rec.start){toast('O horário de fechar precisa ser depois do de abrir.');return false}
    for(let d=iso;d<=d2;d=addDays(d,1)){C.exceptions=C.exceptions.filter(y=>y.date!==d);C.exceptions.push({date:d,...rec});k++}}
   saveConfig();toast(k>1?`Salvo. Horário aplicado em ${k} dias.`:'Dia salvo.');return true;
  });
+ const setM=m=>{document.querySelectorAll('.opt3 [data-dm]').forEach(b=>b.setAttribute('aria-checked',b.dataset.dm===m));$('#dmdif').hidden=m!=='dif';$('#dmfec').hidden=m!=='fec';$('#dmext').hidden=m==='pad'};
+ document.querySelectorAll('.opt3 [data-dm]').forEach(b=>b.onclick=()=>setM(b.dataset.dm));
+ setM(ex?(ex.open?'dif':'fec'):'pad');
 }
 
 function copyWeek(src,dst,over){
@@ -1067,6 +1085,7 @@ function perSheet(pr){
 
 function genSheet(){
  openSheet(`<h2>Gerar escala automática</h2><p class="note" style="margin:-6px 0 12px">Preenche as folgas sozinho. Para baixar o PDF, use o botão "Baixar PDF".</p>
+ <label class="f">Para quem<select id="gwho"><option value="all">Equipe toda</option>${S.config.sectors.map(s=>empsOf(s).length?`<optgroup label="${esc(s)}">${empsOf(s).map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`:'').join('')}</select></label>
  <label class="f">Como preencher<select id="gmo"><option value="auto">Automático 5x2 com rodízio</option><option value="copy">Copiar de outra semana</option></select></label>
  <label class="f" id="gcw" hidden>Copiar as folgas da semana de<input id="gsrc" type="date" value="${addDays(week,-7)}"></label>
  <label class="f">Período<select id="gp"><option value="w">Semana de ${rangeLabel(week)}</option><option value="m" ${esMode==='mes'?'selected':''}>Mês inteiro</option></select></label>
@@ -1076,9 +1095,11 @@ function genSheet(){
  <div class="row" style="margin-top:12px"><button class="btn pri" data-a="ssave" style="flex:1">Gerar</button><button class="btn" data-a="sclose">Cancelar</button></div>`,
  ()=>{
   const mons=$('#gp').value==='w'?[week]:monthMondays($('#gm').value||week.slice(0,7));
-  snap();const ov=$('#go').checked,t=new Set();
+  snap();const ov=$('#go').checked,t=new Set(),who=$('#gwho').value;
+  const keep=who==='all'?null:JSON.parse(JSON.stringify(S.months));
   if($('#gmo').value==='copy'){const src=mondayOf($('#gsrc').value||addDays(week,-7));if(mons.includes(src)&&mons.length===1){UNDO.pop();updUndo();toast('Escolha uma semana diferente da que vai ser preenchida.');return false}mons.forEach(m=>{if(m!==src)copyWeek(src,m,ov).forEach(k=>t.add(k))})}
   else mons.forEach(m=>generateWeek(m,ov).forEach(k=>t.add(k)));
+  if(keep){let ch=false;t.forEach(k=>{const M=S.months[k]||{},O=keep[k]||{};Object.keys(M).forEach(d=>{S.config.employees.forEach(e=>{if(e.id===who){if((O[d]||{})[e.id]!==M[d][e.id])ch=true;return}const ov2=(O[d]||{})[e.id];if(ov2===undefined)delete M[d][e.id];else M[d][e.id]=ov2})})});if(!ch)t.clear()}
   t.forEach(saveMonth);
   if($('#gp').value==='m'){if(esMode==='mes')monthRef=$('#gm').value||monthRef;else week=mons[0]}
   toast(t.size?'Escala gerada.':'Essa escala já estava preenchida. Para montar de novo, marque "Refazer dias já preenchidos".');return true;
@@ -1197,9 +1218,9 @@ function buildPDF(mons,opt){
     styles:{font:'helvetica',fontSize:9,cellPadding:{top:2.6,bottom:2.6,left:1,right:1},textColor:P.INK,lineColor:P.LINE,lineWidth:{bottom:.25}},
     headStyles:{fontSize:10,fontStyle:'bold',lineColor:P.INK,lineWidth:{bottom:.6}},columnStyles:{0:{cellWidth:26},2:{cellWidth:24}}});
   }
-  if(opt.lunch){
+  if(opt.lunch&&!(opt.lunchEsp===false&&opt.lunchNor===false)){
    const dup=days.filter((d,i)=>infos[i].open&&infos[i].brk==='duplo'),uni=days.filter((d,i)=>infos[i].open&&infos[i].brk==='unico');
-   const hasC=uni.length>0,hasD=dup.length>0,body=[];
+   const hasC=uni.length>0&&opt.lunchNor!==false,hasD=dup.length>0&&opt.lunchEsp!==false,body=[];
    const fmtR=r=>(r||'—').replace('-',' – '),ncol=1+(hasD?2:0)+(hasC?1:0);
    const dl=d=>{const x=fromISO(d);return WD[x.getDay()].toLowerCase()+' '+x.getDate()};
    SECS.forEach(sec=>{const emps=empsOf(sec);if(!emps.length)return;
@@ -1345,12 +1366,31 @@ async function doImage(mon){
  if(!blob){toast('Erro ao montar a imagem.');return}
  const d=weekDays(mon);if(await saveFile(`Escala ${dShort(d[0]).replace('/','-')} a ${dShort(d[6]).replace('/','-')}.png`,blob))toast('Imagem pronta. Veja na pasta de downloads.');
 }
+const DLDEF={who:'all',hours:true,lunchEsp:true,lunchNor:true,iv:false};
+function dlOpts(){try{return{...DLDEF,...JSON.parse(localStorage.getItem('escala-dl')||'{}')}}catch(e){return{...DLDEF}}}
 function dlSheet(){
+ const C=S.config,o=dlOpts(),days=weekDays(week),inf=days.map(dayInfo);
+ const hasD=inf.some(f=>f.open&&f.brk==='duplo'),hasN=inf.some(f=>f.open&&f.brk!=='duplo');
+ const ck=(k,t,show=true)=>show?`<label class="ck"><input type="checkbox" id="dk-${k}" ${o[k]?'checked':''}> ${t}</label>`:'';
  openSheet(`<h2>Baixar a escala</h2><p class="note" style="margin:-6px 0 12px">Semana de ${rangeLabel(week)}</p>
- <button class="btn pri" data-a="dlpdf" style="width:100%;min-height:54px;margin-bottom:8px">PDF · para imprimir</button>
- <button class="btn" data-a="dlimg" style="width:100%;min-height:54px">Imagem · para mandar no WhatsApp</button>
- <div class="row" style="margin-top:12px"><button class="btn" data-a="sclose" style="flex:1">Cancelar</button></div>`,()=>true);
+ <label class="f">Para quem<select id="dwho"><option value="all">Equipe toda</option>${C.sectors.map(s=>empsOf(s).length?`<optgroup label="${esc(s)}">${empsOf(s).map(e=>`<option value="${esc(e.id)}" ${o.who===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`:'').join('')}</select></label>
+ <div id="dall">
+ <p class="sub">O que sai no PDF</p>
+ ${ck('hours','Horário de funcionamento')}
+ ${ck('lunchEsp','Almoço e janta do horário especial (1h30)',hasD)}
+ ${ck('lunchNor','Almoço dos dias normais (1h)',hasN)}
+ ${ck('iv','Quadro de intervalos de 30 em 30 min, por setor')}
+ </div>
+ <p class="note" id="done1" hidden>Sai a escala do mês inteiro dessa pessoa, numa folha só.</p>
+ <button class="btn pri" data-a="dlpdf" style="width:100%;min-height:54px;margin:10px 0 8px">Baixar PDF</button>
+ <button class="btn" data-a="dlimg" id="dimg" style="width:100%;min-height:54px">Imagem · para mandar no WhatsApp</button>
+ <p class="note" style="margin-top:10px">Mais opções (cores, título, período, setores) ficam na aba PDF.</p>
+ <div class="row" style="margin-top:8px"><button class="btn" data-a="sclose" style="flex:1">Cancelar</button></div>`,()=>true);
+ const sync=()=>{const one=$('#dwho').value!=='all';$('#dall').hidden=one;$('#done1').hidden=!one;$('#dimg').hidden=one};
+ if(o.who!=='all'&&!C.employees.some(e=>e.id===o.who))$('#dwho').value='all';
+ $('#dwho').onchange=sync;sync();
 }
+function readDl(){const o={who:$('#dwho').value};['hours','lunchEsp','lunchNor','iv'].forEach(k=>{const el=$('#dk-'+k);o[k]=el?el.checked:dlOpts()[k]});try{localStorage.setItem('escala-dl',JSON.stringify(o))}catch(e){}return o}
 
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 // ---------- hoje ----------
@@ -1512,7 +1552,7 @@ document.addEventListener('click',async ev=>{
  else if(a==='clearw'){if(!confirmTwice('clearw'))return;snap();const ks=new Set();weekDays(week).forEach(d=>{C.employees.forEach(e=>{const v=raw(d,e.id);if(v==='T'||v==='FOLGA'){setRaw(d,e.id,null);ks.add(mkey(d))}})});ks.forEach(saveMonth);render();toast('Semana limpa (férias e atestados mantidos).')}
  else if(a==='pdfw')doPDF([week],{hours:true,lunch:true,iv:false});
  else if(a==='dlw')dlSheet();
- else if(a==='dlpdf'){closeSheet();doPDF([week],{hours:true,lunch:true,iv:false})}
+ else if(a==='dlpdf'){const o=readDl();closeSheet();if(o.who!=='all')doPersonPDF(o.who,addDays(week,3).slice(0,7));else doPDF([week],{...pdfOpts(),title:'',foot:'',bw:pdfOpts().bw,secs:null,hours:o.hours,lunch:true,lunchEsp:o.lunchEsp,lunchNor:o.lunchNor,iv:o.iv,resumo:false,sign:false})}
  else if(a==='dlimg'){closeSheet();doImage(week)}
  else if(a==='imgw')doImage(week);
  else if(a==='indpdf'){closeSheet();doPersonPDF(b.dataset.e,b.dataset.m)}
